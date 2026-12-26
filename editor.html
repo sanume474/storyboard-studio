@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Storyboard Studio — 3Dレイアウト編集</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-accent">Storyboard</span><span class="brand-main">Editor</span>
+        <span class="badge-ver" id="cutContextBadge">Standalone</span>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn" id="btnUndo" title="元に戻す (Ctrl+Z)">戻す</button>
+        <button class="btn" id="btnRedo" title="やり直す (Ctrl+Shift+Z)">やり直す</button>
+        <span class="sep"></span>
+        <button class="btn" id="btnSaveJson" title="このカットのシーンをJSONファイルとして保存">JSON保存</button>
+        <button class="btn" id="btnLoadJson" title="JSONファイルからシーンを読み込む">JSON読込</button>
+        <input type="file" id="fileLoadJson" accept=".json,application/json" hidden />
+        <span class="sep"></span>
+        <div class="status-pill" id="blenderStatus" title="Blender ワーカー状態">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Blender: 確認中…</span>
+        </div>
+        <button class="btn small" id="btnRestartBlender" title="Blenderワーカーを再起動">再起動</button>
+        <div class="win-controls">
+          <button class="win-btn" data-win="min" type="button" title="最小化">─</button>
+          <button class="win-btn" data-win="max" type="button" title="最大化 / 元に戻す">☐</button>
+          <button class="win-btn close" data-win="close" type="button" title="閉じる">✕</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left: Grouped Add Library & Blender-style Outliner -->
+      <aside class="panel left-panel">
+        <section class="panel-block lib-section">
+          <div class="block-head">
+            <h2 class="panel-title">追加ライブラリ</h2>
+          </div>
+          <div class="lib-groups" id="libGroups"></div>
+        </section>
+
+        <section class="panel-block outliner-section">
+          <div class="block-head">
+            <h2 class="panel-title">アウトライナー <span class="count" id="objCount">0</span></h2>
+            <button class="btn small" id="btnAddCollection" title="新しいコレクション（グループ）を作成">＋グループ</button>
+          </div>
+          <div class="outliner-tree" id="outlinerTree"></div>
+        </section>
+      </aside>
+
+      <!-- Center: 2D Floor Plan -->
+      <section class="panel stage-panel">
+        <canvas id="planCanvas"></canvas>
+        <div class="stage-hud" id="stageHud">1マス = 1.0m ・ 中ドラッグ/Spaceで移動 ・ ホイールでズーム ・ Shiftでスナップ</div>
+        <div class="stage-zoom">
+          <button class="btn small" id="btnZoomOut">−</button>
+          <button class="btn small" id="btnZoomFit">リセット</button>
+          <button class="btn small" id="btnZoomIn">＋</button>
+        </div>
+      </section>
+
+      <!-- Right: Blender Viewfinder & Inspector -->
+      <aside class="right-col">
+        <section class="panel vf-panel">
+          <div class="vf-header">
+            <h2 class="panel-title">ビューファインダー</h2>
+            <select id="vfCamSelect" aria-label="表示カメラ"></select>
+          </div>
+          <div class="vf-controls">
+            <select id="vfStyle" title="レンダリングスタイル（LIVE・静止画共通）">
+              <option value="workbench">Workbench (高速立体線画)</option>
+              <option value="freestyle">漫画線画 (Freestyle)</option>
+            </select>
+            <select id="vfAspect" title="アスペクト比">
+              <option value="768x432">16:9 (768×432)</option>
+              <option value="860x360">2.39:1 (860×360)</option>
+              <option value="640x480">4:3 (640×480)</option>
+              <option value="1280x720">16:9 HD (1280×720)</option>
+            </select>
+            <button class="btn primary small" id="btnRenderNow">再描画</button>
+            <button class="btn small" id="btnSavePng">PNG保存</button>
+          </div>
+          <div class="vf-viewport" id="vfViewport">
+            <canvas id="vf3d"></canvas>
+            <img id="vfImg" alt="Blender レンダリング静止画" hidden draggable="false" />
+            <div class="vf-placeholder" id="vfPlaceholder">Blender を起動して静止画を生成中…</div>
+            <div class="vf-mode-badge" id="vfModeBadge">静止画</div>
+            <div class="vf-overlay" id="vfOverlay"></div>
+            <div class="vf-spinner" id="vfSpinner" hidden>Blender 生成中…</div>
+            <div class="vf-height-pad" title="カメラの高さ(上下)を調整">
+              <button class="vf-hbtn" id="btnCamUp" type="button" title="カメラを上げる">▲</button>
+              <span class="vf-hlbl" id="vfHeightLbl">1.50m</span>
+              <button class="vf-hbtn" id="btnCamDown" type="button" title="カメラを下げる">▼</button>
+            </div>
+            <div class="vf-drag-hint">左ドラッグ: パン/チルト ・ 右/Shift+縦ドラッグ: 上下移動 ・ ホイール: 焦点距離</div>
+          </div>
+        </section>
+
+        <section class="panel insp-panel">
+          <div class="insp-header">
+            <h2 class="panel-title">詳細（インスペクター）</h2>
+            <button class="btn danger small" id="btnDeleteSelected" hidden>削除</button>
+          </div>
+          <div class="insp-body" id="inspBody">
+            <p class="empty-msg">平面図またはアウトライナーからオブジェクトを選択してください。</p>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <div class="toast" id="toast" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

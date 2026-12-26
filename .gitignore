@@ -1,0 +1,15 @@
+node_modules/
+dist/
+runtime/blender/
+runtime/bin/
+runtime/local-projects/
+runtime/scenes/
+runtime/folders/
+runtime/local-folders.json
+backend-rs/target/
+*.blend
+*.blend1
+*.sbsp
+*.sbsx
+*.log
+.DS_Store
