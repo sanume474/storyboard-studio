@@ -59,14 +59,17 @@ git push -u origin main
 if ($LASTEXITCODE -ne 0) { throw "git push failed" }
 
 Write-Host "=== 4. Publishing GitHub Pre-release ($tag) ==="
+$setupExe = Join-Path $AppRoot 'installer\StoryboardStudio-Setup.exe'
 $setupPs1 = Join-Path $AppRoot 'installer\StoryboardStudio-Setup.ps1'
 $setupCmd = Join-Path $AppRoot 'installer\StoryboardStudio-Setup.cmd'
+$assets = @($zipOut, $setupPs1, $setupCmd)
+if (Test-Path $setupExe) { $assets = @($zipOut, $setupExe) }
 $exists = $false
 try { gh release view $tag *> $null; if ($LASTEXITCODE -eq 0) { $exists = $true } } catch {}
 if ($exists) {
-  gh release upload $tag $zipOut $setupPs1 $setupCmd --clobber
+  gh release upload $tag @assets --clobber
 } else {
-  gh release create $tag $zipOut $setupPs1 $setupCmd --prerelease --title "Storyboard Studio $tag" --notes "Pre-release $tag"
+  gh release create $tag @assets --prerelease --title "Storyboard Studio $tag" --notes "Pre-release $tag"
 }
 
 Remove-Item $stage,$zipOut -Recurse -Force -ErrorAction SilentlyContinue
